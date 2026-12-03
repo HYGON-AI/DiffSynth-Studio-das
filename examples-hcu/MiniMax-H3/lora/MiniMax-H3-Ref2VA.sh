@@ -65,5 +65,6 @@ accelerate launch --config_file examples-hcu/MiniMax-H3/configs/accelerate_zero3
   --lora_rank 32 \
   --use_gradient_checkpointing \
   --find_unused_parameters \
+  --fa_cache_layers 50 \
   --enable_csv_log \
   --task "sft:train"
