@@ -47,7 +47,8 @@ def exclude_quantized_params_from_ddp_sync(accelerator: Accelerator, model: Diff
                          if getattr(module, "quantize_config", None) is not None]
         ignored = [
             f"{name}.weight" for name, module in model.named_modules()
-            if hasattr(module, "weight")
+            # Offloaded models can have their parameters cleared, leaving `weight = None`.
+            if getattr(module, "weight", None) is not None
             and any(quantize.is_quantized_linear(module) for quantize in quant_configs)
             and not module.weight.requires_grad
             and is_traceable_wrapper_subclass(module.weight)

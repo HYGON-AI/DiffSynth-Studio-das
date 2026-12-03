@@ -13,9 +13,12 @@
 
    Pipeline_Usage/Setup
    Pipeline_Usage/Model_Inference
+   Pipeline_Usage/ComfyUI
    Pipeline_Usage/Accelerated_Inference
+   Pipeline_Usage/Parallel_Inference
    Pipeline_Usage/VRAM_management
    Pipeline_Usage/Quantization
+   Pipeline_Usage/KV_Cache_Compression
    Pipeline_Usage/Model_Training
    Pipeline_Usage/Environment_Variables
    Pipeline_Usage/GPU_support
@@ -33,7 +36,6 @@
    Model_Details/Z-Image
    Model_Details/Anima
    Model_Details/LTX-2
-   Model_Details/LTX-2.5
    Model_Details/ERNIE-Image
    Model_Details/JoyAI-Image
    Model_Details/ACE-Step
@@ -46,6 +48,7 @@
    Model_Details/Boogu-Image
    Model_Details/LingBot-Video
    Model_Details/MiniMax-H3
+   Model_Details/MiniMax-H3-Image
    Model_Details/DiffSynth-Music
    Model_Details/MiniMax-Music3
    Model_Details/YuE2
@@ -54,6 +57,8 @@
    Model_Details/FLUX.3
    Model_Details/MOSS-Image
    Model_Details/Fibo
+   Model_Details/Ming-Image
+   Model_Details/HiUni
 
 .. toctree::
    :maxdepth: 2
@@ -76,6 +81,7 @@
    Developer_Guide/Integrating_Your_Model
    Developer_Guide/Building_a_Pipeline
    Developer_Guide/Enabling_VRAM_management
+   Developer_Guide/Enabling_Parallel_Inference
    Developer_Guide/Training_Diffusion_Models
    Developer_Guide/Integrating_Quantization_Backend
 
@@ -85,6 +91,7 @@
 
    API_Reference/core/attention
    API_Reference/core/data
+   API_Reference/core/distributed
    API_Reference/core/gradient
    API_Reference/core/loader
    API_Reference/core/quant

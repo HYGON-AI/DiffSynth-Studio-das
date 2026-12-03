@@ -1,16 +1,18 @@
 from diffsynth.pipelines.qwen_image_21 import QwenImage21Pipeline, ModelConfig
 import torch
 from PIL import Image
+from diffsynth.core.quant import QuantizeConfig
 
 vram_config = {
-    "offload_dtype": "disk",
-    "offload_device": "disk",
-    "onload_dtype": "disk",
-    "onload_device": "disk",
+    "offload_dtype": torch.bfloat16,
+    "offload_device": "cpu",
+    "onload_dtype": torch.bfloat16,
+    "onload_device": "cpu",
     "preparing_dtype": torch.bfloat16,
     "preparing_device": "cuda",
     "computation_dtype": torch.bfloat16,
     "computation_device": "cuda",
+    "quantize": QuantizeConfig(method="entropack_lossy_quant_int8_raw"),
 }
 pipe = QwenImage21Pipeline.from_pretrained(
     torch_dtype=torch.bfloat16,
@@ -38,3 +40,10 @@ prompt = "Generate a group photo of these two characters."
 edit_image = [Image.open("image1.png"), Image.open("image2.png")]
 image_3 = pipe(prompt, edit_image=edit_image, seed=1)
 image_3.save("image3.png")
+
+# Enable KV-Cache compression to reduce memory.
+image_4 = pipe(
+    prompt, edit_image=edit_image, seed=1,
+    kv_compress_config=[{"method": "entropack", "target_bpp": 4.0}],
+)
+image_4.save("image4.png")

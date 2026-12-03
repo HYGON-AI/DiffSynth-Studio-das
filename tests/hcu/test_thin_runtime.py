@@ -6,15 +6,44 @@ import importlib
 import sys
 import types
 import weakref
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from diffsynth_hcu.attention import packed_varlen_attention
 from diffsynth_hcu.fa_cache_impl import _SCOPE, FACheckpointCache
 from diffsynth_hcu.rng import sample_noise_like, sample_timestep_id
-from diffsynth.models.minimax_h3_dit import MiniMaxH3DiTBlock
+from diffsynth.core.distributed.sp_state import SequenceParallelState
+from diffsynth.models.minimax_h3_dit import MiniMaxH3DiTBlock, _sdpa_varlen_attention
 
 
 class ThinRuntimeTests(unittest.TestCase):
+    def test_h3_packed_attention_dispatches_to_active_sequence_parallel_backend(self):
+        q = torch.randn(5, 2, 4)
+        bounds = torch.tensor([0, 2, 5], dtype=torch.int32)
+        backend = Mock()
+        backend.forward.return_value = q.unsqueeze(0)
+        local_result = torch.zeros_like(q)
+
+        with patch("diffsynth.models.minimax_h3_dit.packed_varlen_attention", return_value=local_result) as local_attention:
+            self.assertIs(_sdpa_varlen_attention(q, q, q, bounds, 0.5, max_seqlen=3), local_result)
+            local_attention.assert_called_once_with(q, q, q, bounds, max_seqlen=3, softmax_scale=0.5)
+
+            state = SequenceParallelState.set_state(backend, {}, {})
+            try:
+                output = _sdpa_varlen_attention(q, q, q, bounds, 0.5, max_seqlen=3)
+                torch.testing.assert_close(output, q)
+                backend.forward.assert_called_once()
+                args, kwargs = backend.forward.call_args
+                torch.testing.assert_close(args[0], q.unsqueeze(0))
+                self.assertIs(kwargs["cu_seqlens"], bounds)
+                self.assertEqual(kwargs["out_pattern"], "b s n d")
+
+                state.no_exchange_depth = 1
+                self.assertIs(_sdpa_varlen_attention(q, q, q, bounds, 0.5), local_result)
+                backend.forward.assert_called_once()
+                self.assertEqual(local_attention.call_count, 2)
+            finally:
+                SequenceParallelState.deactivate()
+
     def test_checkpoint_callable_releases_original_inputs(self):
         # Reuse the adapter regression: checkpoint retains its callback after
         # the original activation's saved-tensor lifetime has ended.
