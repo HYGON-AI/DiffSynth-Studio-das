@@ -1,4 +1,3 @@
-#!/usr/bin/env bash
 # Qwen-Image-2.1-SR is trained in two parts. Part 1 trains the Template model, the
 # continuous detail control module. Part 2 trains the SR LoRA on the DiT.
 

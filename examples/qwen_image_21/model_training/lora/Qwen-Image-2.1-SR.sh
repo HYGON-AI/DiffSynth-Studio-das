@@ -1,4 +1,3 @@
-#!/usr/bin/env bash
 # Part 2 of examples/qwen_image_21/model_training/full/Qwen-Image-2.1-SR.sh.
 # Train the SR LoRA on the DiT with the pretrained Template model frozen.
 
