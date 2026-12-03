@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 modelscope download --dataset DiffSynth-Studio/diffsynth_example_dataset --include "sensenova_u1/SenseNova-U1.6-8B-MoT-Edit/*" --local_dir ./data/diffsynth_example_dataset
 
 accelerate launch examples/sensenova_u1/model_training/train.py \
