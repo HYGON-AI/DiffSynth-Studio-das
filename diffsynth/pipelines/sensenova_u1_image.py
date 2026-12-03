@@ -45,9 +45,10 @@ class SenseNovaU1ImagePipeline(BasePipeline):
         model_configs: list[ModelConfig] = [],
         tokenizer_config: ModelConfig = ModelConfig(model_id="SenseNova/SenseNova-U1.5-8B-MoT", origin_file_pattern="./"),
         vram_limit: float = None,
+        parallel_config=None,
     ):
         pipe = SenseNovaU1ImagePipeline(device=device, torch_dtype=torch_dtype)
-        model_pool = pipe.download_and_load_models(model_configs, vram_limit)
+        model_pool = pipe.download_and_load_models(model_configs, vram_limit, parallel_config=parallel_config)
         pipe.dit = model_pool.fetch_model("sensenova_u1_dit")
         if tokenizer_config is not None:
             tokenizer_config.download_if_necessary()
@@ -304,7 +305,7 @@ def model_fn_sensenova_u1_image(
 
     image_input = patchify(latents, dit.patch_size, channel_first=True)
     image_embeds = dit.extract_gen_feature(image_input.flatten(0, 1), grid_hw).view(latents.shape[0], num_tokens, -1)
-    image_embeds = image_embeds + dit.embed_timestep(t, noise_scale, num_tokens, batch_size=latents.shape[0])
+    image_embeds = image_embeds + dit.embed_timestep(t.to(image_embeds.dtype), noise_scale, num_tokens, batch_size=latents.shape[0])
 
     x_pred = dit(
         image_embeds=image_embeds,

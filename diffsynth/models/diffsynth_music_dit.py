@@ -1,6 +1,7 @@
 import math, torch
 from ..core import gradient_checkpoint_forward
 from ..core.attention.attention import attention_forward
+from ..core.distributed import sequence_parallel_recipe
 from einops import rearrange
 from transformers.models.qwen3.modeling_qwen3 import Qwen3RotaryEmbedding
 
@@ -113,6 +114,11 @@ class MLP(torch.nn.Module):
         return self.down_proj(self.act_fn(self.gate_proj(x)) * self.up_proj(x))
 
 
+@sequence_parallel_recipe(
+    split_dimensions_for_inputs={"x": 1, "pos_emb": 1},
+    gather_dimensions_for_outputs={"x": 1},
+    no_exchange_modules=("cross_attn",),
+)
 class DiffSynthMusicDiTLayer(torch.nn.Module):
     def __init__(self, dim=2560, num_heads_q=32, num_heads_kv=8, head_dim=128, dim_mlp=9728, window_size=None):
         super().__init__()
@@ -182,7 +188,8 @@ class DiffSynthMusicDiTModel(torch.nn.Module):
         use_gradient_checkpointing_offload: bool = False,
         **kwargs,
     ):
-        x = torch.concat([self.placeholder_audio[:, :x.shape[1]], torch.ones_like(x), x], dim=-1)
+        placeholder = self.placeholder_audio[:, :x.shape[1]].to(device=x.device, dtype=x.dtype)
+        x = torch.concat([placeholder, torch.ones_like(x), x], dim=-1)
         x = self.x_emb(x)
         y = self.condition_emb(y)
         timestep = torch.zeros((1,), dtype=x.dtype, device=x.device)
@@ -216,7 +223,8 @@ class DiffSynthMusicDiTModel(torch.nn.Module):
         use_gradient_checkpointing_offload: bool = False,
         **kwargs,
     ):
-        x = torch.concat([self.placeholder_audio[:, :x.shape[1]], torch.ones_like(x), x], dim=-1)
+        placeholder = self.placeholder_audio[:, :x.shape[1]].to(device=x.device, dtype=x.dtype)
+        x = torch.concat([placeholder, torch.ones_like(x), x], dim=-1)
         x = self.x_emb(x)
         y = self.condition_emb(y)
         final_timestep_emb, timestep_emb = self.timestep_emb(timestep)
